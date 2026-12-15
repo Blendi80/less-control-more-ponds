@@ -122,8 +122,8 @@ function spheres() {
   const d = etat.diameter || Math.min(largeur, hauteur);
   const decalage = (etat.overlap ?? 0.22) * d;
   return [
-    { x: largeur / 2 - decalage, y: hauteur / 2, r: d / 2 },
-    { x: largeur / 2 + decalage, y: hauteur / 2, r: d / 2 },
+    { x: largeur / 2 - decalage, y: centreY(hauteur), r: d / 2 },
+    { x: largeur / 2 + decalage, y: centreY(hauteur), r: d / 2 },
   ];
 }
 
@@ -137,7 +137,7 @@ function cacheSousSpheres(x, y, liste) {
   if (!etat.bridgeH) return false;
   return (
     Math.abs(x - largeur / 2) < etat.bridgeW / 2 + MARGE &&
-    Math.abs(y - hauteur / 2) < etat.bridgeH / 2 + MARGE
+    Math.abs(y - centreY(hauteur)) < etat.bridgeH / 2 + MARGE
   );
 }
 

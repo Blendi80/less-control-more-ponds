@@ -2,7 +2,15 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Ajouté à l'écran d'accueil (iPhone / Android) : le site s'ouvre en plein écran, sans barres -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Ponds" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icone.png" />
     <title>Less control, more ponds</title>
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -66,12 +74,6 @@
           </ul>
           <!-- Option à tester : afficher ou non les images en points dans les jumelles -->
           <ul class="nav-options">
-            <li>
-              <button type="button" class="option-vue" aria-pressed="true">
-                <span data-i18n="nav.vue">Images dans les jumelles</span>
-                <span class="option-etat" aria-hidden="true"></span>
-              </button>
-            </li>
             <li>
               <button type="button" class="option-vert" aria-pressed="true">
                 <span data-i18n="nav.vert">Intro en vert</span>

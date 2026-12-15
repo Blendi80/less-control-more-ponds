@@ -139,7 +139,11 @@ body {
 .spheres {
   visibility: hidden;
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100dvh;
   z-index: 1;
   pointer-events: none;
   filter: url(#goo);
@@ -188,7 +192,12 @@ body {
 
 .intro-text {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  /* centré dans la partie visible de l'écran (sans les barres du navigateur du téléphone) */
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;

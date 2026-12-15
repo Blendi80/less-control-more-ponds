@@ -91,6 +91,13 @@ function diameterForOverlap(W, H, overlapPercent) {
   return Math.min(H, W / (1 + 2 * o));
 }
 
+// Milieu vertical de la partie VISIBLE de l'écran (sur téléphone, sans les barres du navigateur).
+// Les calques font toute la hauteur (100lvh) pour ne jamais laisser de vide, mais les jumelles
+// se centrent sur ce qu'on voit vraiment. Partagé avec bassin.js et jumelles.js.
+function centreY(hauteurCalque) {
+  return Math.min(hauteurCalque, window.innerHeight || hauteurCalque) / 2;
+}
+
 // Taille de l'écran pour les jumelles : celle de la zone collante (100lvh), qui ne change pas
 // quand la barre du navigateur du téléphone apparaît ou disparaît en scrollant
 function tailleEcran() {

@@ -65,25 +65,9 @@ const DISPARITION = [0.86, 0.98];
 const CONTRASTE_ETANG = 1.6; // 1 = photo d'origine
 const SATURATION_ETANG = 1.7; // 1 = photo d'origine
 
-// Option affichée dans la nav (bouton « Images dans les jumelles ») : on / off, mémorisée
-let vueActive = true;
-try {
-  vueActive = localStorage.getItem("vueJumelles") !== "non";
-} catch (e) {}
-
-const boutonVue = document.querySelector(".option-vue");
-function majBoutonVue() {
-  boutonVue.setAttribute("aria-pressed", vueActive);
-  boutonVue.classList.toggle("actif", vueActive);
-}
-boutonVue.addEventListener("click", () => {
-  vueActive = !vueActive;
-  majBoutonVue();
-  try {
-    localStorage.setItem("vueJumelles", vueActive ? "oui" : "non");
-  } catch (e) {}
-});
-majBoutonVue();
+// Images en points dans les jumelles (ville / étang) : désactivées.
+// Remettre true pour les retrouver (et le bouton « Images dans les jumelles » dans index.html).
+const vueActive = false;
 
 const vue = document.getElementById("vue");
 const crayon = vue.getContext("2d");
@@ -240,8 +224,8 @@ function formeJumelles() {
   const decalage = (etat.overlap ?? 0.22) * d;
   return {
     cercles: [
-      { x: largeurVue / 2 - decalage, y: hauteurVue / 2, r: d / 2 - RETRAIT },
-      { x: largeurVue / 2 + decalage, y: hauteurVue / 2, r: d / 2 - RETRAIT },
+      { x: largeurVue / 2 - decalage, y: centreY(hauteurVue), r: d / 2 - RETRAIT },
+      { x: largeurVue / 2 + decalage, y: centreY(hauteurVue), r: d / 2 - RETRAIT },
     ],
     pontL: etat.bridgeH ? etat.bridgeW / 2 : 0,
     pontH: etat.bridgeH ? etat.bridgeH / 2 : 0,
@@ -259,7 +243,7 @@ function dansJumelles(pt, forme) {
   return (
     forme.pontH > 0 &&
     Math.abs(pt.x - largeurVue / 2) < forme.pontL - marge &&
-    Math.abs(pt.y - hauteurVue / 2) < forme.pontH - marge
+    Math.abs(pt.y - centreY(hauteurVue)) < forme.pontH - marge
   );
 }
 
@@ -353,7 +337,7 @@ function dessinerVideo(prelude) {
     for (const rond of ronds) {
       if (rond.semis === undefined) {
         // Les points arrivent d'abord sur les bords, puis se resserrent vers le centre (et le texte)
-        const proche = 1 - Math.hypot(rond.x - largeurVue / 2, rond.y - hauteurVue / 2) / Math.hypot(largeurVue / 2, hauteurVue / 2);
+        const proche = 1 - Math.hypot(rond.x - largeurVue / 2, rond.y - centreY(hauteurVue)) / Math.hypot(largeurVue / 2, hauteurVue / 2);
         rond.semis = bornerVue(Math.random() * (1 - VERS_LE_CENTRE) + proche * VERS_LE_CENTRE, 0, 1);
       }
       // Le point apparaît en grandissant (petit « pop »)
@@ -481,7 +465,7 @@ function dessinerVue(maintenant) {
   requestAnimationFrame(dessinerVue);
 }
 
-Promise.all([chargerImage(IMAGE_VILLE), chargerImage(IMAGE_ETANG)])
+if (vueActive) Promise.all([chargerImage(IMAGE_VILLE), chargerImage(IMAGE_ETANG)])
   .then(([ville, etang]) => {
     imageVille = ville;
     imageEtang = etang;
