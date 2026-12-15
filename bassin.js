@@ -275,8 +275,8 @@ class Rond {
 
     const espace = RAYON * 2 + ECART_MIN;
     const voisinsCarre = RAYON_VOISINS * RAYON_VOISINS;
-    const colonne = Math.min(colonnesGrille - 1, Math.floor(this.x / RAYON_VOISINS));
-    const ligne = Math.min(lignesGrille - 1, Math.floor(this.y / RAYON_VOISINS));
+    const colonne = Math.max(0, Math.min(colonnesGrille - 1, Math.floor(this.x / RAYON_VOISINS)));
+    const ligne = Math.max(0, Math.min(lignesGrille - 1, Math.floor(this.y / RAYON_VOISINS)));
 
     for (let c = Math.max(0, colonne - 1); c <= Math.min(colonnesGrille - 1, colonne + 1); c++) {
       for (let l = Math.max(0, ligne - 1); l <= Math.min(lignesGrille - 1, ligne + 1); l++) {
@@ -392,7 +392,11 @@ function peupler() {
 // de l'écran : dans ce cas on ajuste seulement le canvas, sans recréer les points/têtards.
 let largeurConstruite = 0;
 
+let hauteurConstruite = 0;
+
 function redimensionner() {
+  // Rien à refaire si le calque garde sa taille (barre du navigateur qui bouge sur téléphone)
+  if (ronds.length && bassin.clientWidth === largeur && bassin.clientHeight === hauteur) return;
   // Densité plafonnée à 2 : sur les écrans 3x, c'est beaucoup plus léger et ça ne se voit pas
   const densite = Math.min(window.devicePixelRatio || 1, 2);
   largeur = bassin.clientWidth;
@@ -401,15 +405,19 @@ function redimensionner() {
   bassin.height = hauteur * densite;
   pinceau.setTransform(densite, 0, 0, densite, 0, 0);
 
-  colonnesGrille = Math.ceil(largeur / RAYON_VOISINS) + 1;
-  lignesGrille = Math.ceil(hauteur / RAYON_VOISINS) + 1;
+  // Même largeur et pas plus haut : on garde les points et les têtards tels quels
+  const garder = ronds.length && largeur === largeurConstruite && hauteur <= hauteurConstruite;
+  if (!garder) {
+    largeurConstruite = largeur;
+    hauteurConstruite = hauteur;
+    ronds = peupler();
+    enVie = false;
+    eveil = 0;
+  }
+  // Grille de voisinage : couvre toute la zone où il y a des points
+  colonnesGrille = Math.ceil(Math.max(largeur, largeurConstruite) / RAYON_VOISINS) + 1;
+  lignesGrille = Math.ceil(Math.max(hauteur, hauteurConstruite) / RAYON_VOISINS) + 1;
   grille = Array.from({ length: colonnesGrille * lignesGrille }, () => []);
-
-  if (ronds.length && largeur === largeurConstruite) return;
-  largeurConstruite = largeur;
-  ronds = peupler();
-  enVie = false;
-  eveil = 0;
 }
 
 // Queue : un trait qui part de l'arrière du rond et ondule de plus en plus vers le bout.
@@ -555,8 +563,8 @@ function animer(temps) {
   if (enVie) {
     for (const cellule of grille) cellule.length = 0;
     for (const rond of visibles) {
-      const colonne = Math.min(colonnesGrille - 1, Math.floor(rond.x / RAYON_VOISINS));
-      const ligne = Math.min(lignesGrille - 1, Math.floor(rond.y / RAYON_VOISINS));
+      const colonne = Math.max(0, Math.min(colonnesGrille - 1, Math.floor(rond.x / RAYON_VOISINS)));
+      const ligne = Math.max(0, Math.min(lignesGrille - 1, Math.floor(rond.y / RAYON_VOISINS)));
       grille[ligne * colonnesGrille + colonne].push(rond);
     }
     for (const rond of visibles) rond.nager(dt, vie);

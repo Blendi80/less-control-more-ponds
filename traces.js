@@ -97,9 +97,13 @@
   let largeur = 0;
   let hauteur = 0;
   function redimensionner() {
+    // Taille du calque (100lvh) : stable quand la barre du navigateur bouge sur téléphone
+    const l = toile.clientWidth || window.innerWidth;
+    const h = toile.clientHeight || window.innerHeight;
+    if (l === largeur && h === hauteur) return;
     const d = Math.min(window.devicePixelRatio || 1, 2);
-    largeur = window.innerWidth;
-    hauteur = window.innerHeight;
+    largeur = l;
+    hauteur = h;
     toile.width = Math.round(largeur * d);
     toile.height = Math.round(hauteur * d);
     crayon.setTransform(d, 0, 0, d, 0, 0);

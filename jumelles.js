@@ -214,6 +214,8 @@ function construirePoints() {
 }
 
 function redimensionnerVue() {
+  // Rien à refaire si la zone garde sa taille (barre du navigateur qui bouge sur téléphone)
+  if (largeurVue && vue.clientWidth === largeurVue && vue.clientHeight === hauteurVue) return;
   const densite = Math.min(window.devicePixelRatio || 1, 2);
   largeurVue = vue.clientWidth;
   hauteurVue = vue.clientHeight;

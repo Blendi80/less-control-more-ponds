@@ -91,9 +91,14 @@ function diameterForOverlap(W, H, overlapPercent) {
   return Math.min(H, W / (1 + 2 * o));
 }
 
+// Taille de l'écran pour les jumelles : celle de la zone collante (100lvh), qui ne change pas
+// quand la barre du navigateur du téléphone apparaît ou disparaît en scrollant
+function tailleEcran() {
+  return { W: sticky.clientWidth || window.innerWidth, H: sticky.clientHeight || window.innerHeight };
+}
+
 function layoutSpheres() {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const { W, H } = tailleEcran();
   overlapStart = computeOverlapStart(W, H);
   const d = diameterForOverlap(W, H, overlapStart);
   sticky.style.setProperty("--sphere", `${d}px`);
@@ -157,8 +162,7 @@ function updateBridge(diameter, overlapPercent, progress) {
 
 function update() {
   const { prelude, progress } = scrollProgress();
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const { W, H } = tailleEcran();
   const t = easeSeparate(progress / SEPARATION_FINIE);
 
   let overlap = lerp(overlapStart, OVERLAP_END, t);
@@ -210,7 +214,12 @@ function onScroll() {
   });
 }
 
+let tailleConnue = "";
 function onResize() {
+  // La barre du navigateur qui bouge ne change pas la zone collante : rien à refaire
+  const { W, H } = tailleEcran();
+  if (`${W}x${H}` === tailleConnue) return;
+  tailleConnue = `${W}x${H}`;
   layoutSpheres();
   update();
 }
