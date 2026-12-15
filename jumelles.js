@@ -95,6 +95,11 @@ function chargerImage(src) {
   });
 }
 
+// Milieu vertical des jumelles (centreY vient d'intro.js ; secours si absent)
+function milieuYVue(h) {
+  return typeof centreY === "function" ? centreY(h) : h / 2;
+}
+
 function bornerVue(n, min, max) {
   return Math.min(max, Math.max(min, n));
 }
@@ -224,8 +229,8 @@ function formeJumelles() {
   const decalage = (etat.overlap ?? 0.22) * d;
   return {
     cercles: [
-      { x: largeurVue / 2 - decalage, y: centreY(hauteurVue), r: d / 2 - RETRAIT },
-      { x: largeurVue / 2 + decalage, y: centreY(hauteurVue), r: d / 2 - RETRAIT },
+      { x: largeurVue / 2 - decalage, y: milieuYVue(hauteurVue), r: d / 2 - RETRAIT },
+      { x: largeurVue / 2 + decalage, y: milieuYVue(hauteurVue), r: d / 2 - RETRAIT },
     ],
     pontL: etat.bridgeH ? etat.bridgeW / 2 : 0,
     pontH: etat.bridgeH ? etat.bridgeH / 2 : 0,
@@ -243,7 +248,7 @@ function dansJumelles(pt, forme) {
   return (
     forme.pontH > 0 &&
     Math.abs(pt.x - largeurVue / 2) < forme.pontL - marge &&
-    Math.abs(pt.y - centreY(hauteurVue)) < forme.pontH - marge
+    Math.abs(pt.y - milieuYVue(hauteurVue)) < forme.pontH - marge
   );
 }
 
@@ -337,7 +342,7 @@ function dessinerVideo(prelude) {
     for (const rond of ronds) {
       if (rond.semis === undefined) {
         // Les points arrivent d'abord sur les bords, puis se resserrent vers le centre (et le texte)
-        const proche = 1 - Math.hypot(rond.x - largeurVue / 2, rond.y - centreY(hauteurVue)) / Math.hypot(largeurVue / 2, hauteurVue / 2);
+        const proche = 1 - Math.hypot(rond.x - largeurVue / 2, rond.y - milieuYVue(hauteurVue)) / Math.hypot(largeurVue / 2, hauteurVue / 2);
         rond.semis = bornerVue(Math.random() * (1 - VERS_LE_CENTRE) + proche * VERS_LE_CENTRE, 0, 1);
       }
       // Le point apparaît en grandissant (petit « pop »)

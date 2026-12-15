@@ -122,8 +122,8 @@ function spheres() {
   const d = etat.diameter || Math.min(largeur, hauteur);
   const decalage = (etat.overlap ?? 0.22) * d;
   return [
-    { x: largeur / 2 - decalage, y: centreY(hauteur), r: d / 2 },
-    { x: largeur / 2 + decalage, y: centreY(hauteur), r: d / 2 },
+    { x: largeur / 2 - decalage, y: milieuYBassin(hauteur), r: d / 2 },
+    { x: largeur / 2 + decalage, y: milieuYBassin(hauteur), r: d / 2 },
   ];
 }
 
@@ -137,7 +137,7 @@ function cacheSousSpheres(x, y, liste) {
   if (!etat.bridgeH) return false;
   return (
     Math.abs(x - largeur / 2) < etat.bridgeW / 2 + MARGE &&
-    Math.abs(y - centreY(hauteur)) < etat.bridgeH / 2 + MARGE
+    Math.abs(y - milieuYBassin(hauteur)) < etat.bridgeH / 2 + MARGE
   );
 }
 
@@ -369,6 +369,11 @@ class Rond {
     this.x = (this.x + this.capX * pas + largeur) % largeur;
     this.y = (this.y + this.capY * pas + hauteur) % hauteur;
   }
+}
+
+// Milieu vertical des jumelles (centreY vient d'intro.js ; secours si absent)
+function milieuYBassin(h) {
+  return typeof centreY === "function" ? centreY(h) : h / 2;
 }
 
 // Grille en quinconce : les ronds remplissent le fond sans jamais se toucher.

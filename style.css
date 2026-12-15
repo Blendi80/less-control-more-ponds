@@ -14,6 +14,12 @@ body {
   background: #fff;
 }
 
+/* Pendant la vidéo : fond sombre (c'est ce qu'on voit derrière les barres du navigateur sur téléphone) */
+html.fond-video,
+html.fond-video body {
+  background: #2b3340;
+}
+
 /* Couleur des textes des jumelles : verte (comme la grille), ou noire si l'option « Intro en vert » est coupée */
 :root {
   --couleur-stats: #3f8f3a;
