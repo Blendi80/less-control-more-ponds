@@ -98,17 +98,6 @@ function centreY(hauteurCalque) {
   return Math.min(hauteurCalque, window.innerHeight || hauteurCalque) / 2;
 }
 
-// Pendant la vidéo, le fond de la page (visible derrière les barres du navigateur du téléphone)
-// devient sombre comme la vidéo, au lieu de bandes blanches
-const metaTheme = document.querySelector('meta[name="theme-color"]');
-let fondSombre = null;
-function majFondNavigateur(sombre) {
-  if (sombre === fondSombre) return;
-  fondSombre = sombre;
-  document.documentElement.classList.toggle("fond-video", sombre);
-  metaTheme?.setAttribute("content", sombre ? "#2b3340" : "#ffffff");
-}
-
 // Taille de l'écran pour les jumelles : celle de la zone collante (100lvh), qui ne change pas
 // quand la barre du navigateur du téléphone apparaît ou disparaît en scrollant
 function tailleEcran() {
@@ -209,7 +198,6 @@ function update() {
   textesPrelude.forEach((el, i) => el.classList.toggle("is-active", i === textePrelude));
   // Pas de « + » pendant la vidéo : il revient quand le blanc a remplacé la vidéo
   navPrelude?.classList.toggle("cache-prelude", prelude < PRELUDE_VILLES && !navPrelude.classList.contains("ouvert"));
-  majFondNavigateur(prelude < 0.88);
   majCompteurs(progress);
 
   Object.assign(window.INTRO_STATE, {

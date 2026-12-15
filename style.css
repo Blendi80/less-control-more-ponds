@@ -14,12 +14,6 @@ body {
   background: #fff;
 }
 
-/* Pendant la vidéo : fond sombre (c'est ce qu'on voit derrière les barres du navigateur sur téléphone) */
-html.fond-video,
-html.fond-video body {
-  background: #2b3340;
-}
-
 /* Couleur des textes des jumelles : verte (comme la grille), ou noire si l'option « Intro en vert » est coupée */
 :root {
   --couleur-stats: #3f8f3a;
@@ -224,6 +218,12 @@ body {
     0 0 22px #fff;
   opacity: 0;
   visibility: hidden;
+}
+
+/* Statistiques : pas de halo (elles sont déjà sur le blanc des jumelles ; le halo laissait des lueurs) */
+.intro-text.intro-data,
+.intro-data .data-chiffre {
+  text-shadow: none;
 }
 
 .intro-text.is-active {
@@ -689,6 +689,8 @@ body {
 .tuto-carte {
   position: absolute;
   inset: 0;
+  /* calque à part : l'arrivée de la photo reste fluide */
+  will-change: transform;
   visibility: hidden;
   transform: translateX(calc(-100% - 70vw));
   transition:

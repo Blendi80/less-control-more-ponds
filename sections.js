@@ -96,7 +96,22 @@ const ANNOTATIONS_VISIBLES = false;
 // Photo + annotations d'une étape
 function photoEtape(tuto, i) {
   // Annotations (traits + noms des objets) désactivées : remettre ANNOTATIONS_VISIBLES = true pour les retrouver
-  return { src: tuto.etapes[i].tuto, annotations: ANNOTATIONS_VISIBLES ? tuto.annotations[i] || [] : [] };
+  return { src: versionPhoto(tuto.etapes[i].tuto), annotations: ANNOTATIONS_VISIBLES ? tuto.annotations[i] || [] : [] };
+}
+
+// Sur téléphone : photos plus légères (dossier tel/, 900 × 1200 au lieu de 1500 × 2000).
+// Elles se décodent beaucoup plus vite : l'arrivée de chaque photo reste fluide.
+function versionPhoto(src) {
+  if (!window.matchMedia("(max-width: 760px)").matches) return src;
+  const i = src.lastIndexOf("/");
+  return `${src.slice(0, i)}/tel${src.slice(i)}`;
+}
+
+// Décode à l'avance la photo de l'étape suivante (sinon, sur téléphone, elle peut
+// arriver sans son animation, le temps que l'image soit prête)
+function preparerCarte(k) {
+  const img = cartesEtapes[k]?.carte.querySelector("img");
+  if (img && img.decode) img.decode().catch(() => {});
 }
 
 // Chaque étape arrive de l'extérieur de l'écran et se pose exactement sur la précédente.
@@ -220,6 +235,8 @@ function afficherEtape(s) {
   scene.classList.toggle("en-cours", s >= 0);
   // posee = sur la pile (passées + actuelle) ; active = celle du dessus
   // (le but est la dernière carte : la carte k correspond au moment k)
+  preparerCarte(s + 1);
+  preparerCarte(s + 2);
   cartesEtapes.forEach(({ carte, calque }, k) => {
     carte.classList.toggle("posee", k <= s);
     calque.classList.toggle("active", k === s);
