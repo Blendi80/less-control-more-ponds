@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Less control, more ponds</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Filtre SVG : effet goutte / metaball entre les cercles -->
+    <svg class="goo-svg" aria-hidden="true">
+      <defs>
+        <filter
+          id="goo"
+          x="-30%"
+          y="-30%"
+          width="160%"
+          height="160%"
+          color-interpolation-filters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="
+            1 0 0 0 0
+            0 1 0 0 0
+            0 0 1 0 0
+            0 0 0 26 -13"
+            result="goo"
+          />
+        </filter>
+      </defs>
+    </svg>
+
+    <!-- Têtards : calque fixe sur toute la page (ils continuent de nager pendant le tuto) -->
+    <!-- Traces sinueuses qui apparaissent quand les têtards prennent vie (traces.js) -->
+    <canvas id="traces" class="traces" aria-hidden="true"></canvas>
+    <canvas id="vie" class="vie" aria-hidden="true"></canvas>
+
+    <!-- Navigation fixe en bas à droite, repliée par défaut : un simple « + ».
+         Un clic déplie sections et langues. -->
+    <nav class="nav" aria-label="Navigation">
+      <div class="nav-panneau" id="nav-panneau">
+        <div class="nav-contenu">
+          <ul class="nav-sections">
+            <li>
+              <a href="#intro" data-section="intro" data-i18n="nav.intro"
+                >Pourquoi des étangs</a
+              >
+            </li>
+            <li>
+              <a href="#tuto" data-section="tuto" data-i18n="nav.tuto"
+                >Créer un étang</a
+              >
+            </li>
+            <li>
+              <a href="#faq" data-section="faq" data-i18n="nav.faq">FAQ</a>
+            </li>
+          </ul>
+          <ul class="nav-langues">
+            <li><button type="button" data-langue="fr">FR</button></li>
+            <li><button type="button" data-langue="en">EN</button></li>
+            <li><button type="button" data-langue="de">DE</button></li>
+            <li><button type="button" data-langue="it">IT</button></li>
+          </ul>
+          <!-- Option à tester : afficher ou non les images en points dans les jumelles -->
+          <ul class="nav-options">
+            <li>
+              <button type="button" class="option-vue" aria-pressed="true">
+                <span data-i18n="nav.vue">Images dans les jumelles</span>
+                <span class="option-etat" aria-hidden="true"></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="option-vert" aria-pressed="true">
+                <span data-i18n="nav.vert">Intro en vert</span>
+                <span class="option-etat" aria-hidden="true"></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="option-moitie" aria-pressed="true">
+                <span data-i18n="nav.moitie">Tuto : grande image</span>
+                <span class="option-etat" aria-hidden="true"></span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <button
+        type="button"
+        class="nav-bouton"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="nav-panneau"
+      >
+        <span class="nav-signe" aria-hidden="true">+</span>
+      </button>
+    </nav>
+
+    <section class="intro" id="intro">
+      <div class="intro-sticky">
+        <div class="spheres" aria-hidden="true">
+          <div class="sphere sphere-left"></div>
+          <div class="sphere-bridge"></div>
+          <div class="sphere sphere-right"></div>
+        </div>
+
+        <!-- Prélude : la vidéo de l'étang plein écran ; jumelles.js pose les points blancs
+             et les ondes par-dessus (canvas #vue-video) -->
+        <video
+          id="video-etang"
+          class="video-source"
+          src="Video/etang.mp4"
+          poster="Video/etang_poster.jpg"
+          muted
+          loop
+          playsinline
+          autoplay
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+        <canvas id="vue-video" class="vue-video" aria-hidden="true"></canvas>
+
+        <!-- Vue à travers les jumelles : image en petits points (jumelles.js) -->
+        <canvas id="vue" class="vue" aria-hidden="true"></canvas>
+
+        <div class="intro-texts">
+          <!-- Prélude : textes blancs sur la vidéo de l'étang, l'un après l'autre (intro.js : PRELUDE_TEXTES) -->
+          <p
+            class="intro-text intro-prelude intro-prelude-titre is-active"
+            data-i18n="intro.prelude.0"
+          ></p>
+          <p class="intro-text intro-prelude" data-i18n="intro.prelude.1"></p>
+          <p class="intro-text intro-prelude" data-i18n="intro.prelude.2"></p>
+          <p class="intro-text intro-prelude" data-i18n="intro.prelude.3"></p>
+          <p class="intro-text intro-prelude" data-i18n="intro.prelude.4"></p>
+          <p class="intro-text" data-phase="0" data-i18n="intro.t0"></p>
+          <!-- Données : le compteur monte de 0 à data-valeur entre data-debut et data-fin (progression du scroll),
+               puis le chiffre final reste affiché jusqu'à la fin de sa phase (PHASE_ENDS dans intro.js) : c'est la pause. -->
+          <div class="intro-text intro-data" data-phase="1">
+            <span class="data-chiffre"
+              ><span
+                class="compteur"
+                data-valeur="90"
+                data-debut="0.08"
+                data-fin="0.16"
+                >0</span
+              >%</span
+            >
+            <span class="data-legende" data-i18n="intro.d1"></span>
+            <span class="data-source" data-i18n="intro.s1"></span>
+          </div>
+          <div class="intro-text intro-data" data-phase="2">
+            <span class="data-chiffre"
+              >+<span
+                class="compteur"
+                data-valeur="40"
+                data-debut="0.28"
+                data-fin="0.33"
+                >0</span
+              >%</span
+            >
+            <span class="data-legende" data-i18n="intro.d2"></span>
+            <span class="data-source" data-i18n="intro.s2"></span>
+          </div>
+          <div class="intro-text intro-data" data-phase="3">
+            <span class="data-chiffre"
+              ><span
+                class="compteur"
+                data-valeur="79"
+                data-debut="0.43"
+                data-fin="0.48"
+                >0</span
+              >%</span
+            >
+            <span class="data-legende" data-i18n="intro.d3"></span>
+            <span class="data-source" data-i18n="intro.s3"></span>
+          </div>
+          <p class="intro-text" data-phase="4" data-i18n="intro.t4"></p>
+          <p class="intro-text" data-phase="5" data-i18n="intro.t5"></p>
+          <div class="intro-text intro-split" data-phase="6">
+            <span class="split-left" data-i18n="intro.gauche"
+              >Less control</span
+            >
+            <span class="split-right" data-i18n="intro.droite">More ponds</span>
+          </div>
+          <!-- Passage vers le tuto : les têtards sont éveillés, on invite à descendre -->
+          <div class="intro-text intro-passage" data-phase="7">
+            <span data-i18n="intro.passage"></span>
+            <span class="fleche" aria-hidden="true">↓</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tuto" id="tuto">
+      <header class="section-tete">
+        <p class="section-label" data-i18n="tuto.label"></p>
+        <h2 class="section-titre" data-i18n="tuto.titre"></h2>
+        <!-- Choix du tuto : étang naturel (jardin) ou poubellarium (balcon, terrasse) -->
+        <div class="tuto-choix" role="group">
+          <button type="button" data-tuto="etang" aria-pressed="true">
+            <span class="option-etat" aria-hidden="true"></span>
+            <span data-i18n="tuto.etang">Étang naturel</span>
+          </button>
+          <button type="button" data-tuto="poubelle" aria-pressed="false">
+            <span class="option-etat" aria-hidden="true"></span>
+            <span data-i18n="tuto.poubelle">Poubellarium</span>
+          </button>
+        </div>
+        <p class="tuto-aide" data-i18n="tuto.aide"></p>
+      </header>
+      <!-- Tuto en stop-motion : l'image reste fixe, le scroll fait avancer les étapes.
+           Images, annotations et textes sont construits par sections.js (ETAPES + TRADUCTIONS). -->
+      <div class="tuto-scene" id="tuto-scene">
+        <div class="tuto-sticky">
+          <!-- Zone de la photo : sur téléphone, bande blanche entre deux filets ; sans effet sur ordinateur -->
+          <div class="tuto-image-zone">
+            <div class="tuto-image" id="tuto-image"></div>
+          </div>
+          <!-- Petit texte vert, dans un coin de l'espace des grenouilles, qui apparaît de temps en temps (archives.js) -->
+          <p class="indice-grenouilles" aria-hidden="true">
+            <span class="indice-clic" data-i18n="archive.indice"></span><span class="indice-toucher" data-i18n="archive.indiceTactile"></span>
+          </p>
+          <div class="tuto-info">
+            <div class="tuto-textes" id="tuto-textes"></div>
+            <!-- Archives de l'étape : s'ouvrent au clic sur une grenouille, on les fait défiler ici -->
+            <div class="tuto-archives" id="tuto-archives">
+              <div class="archives-piste" id="archives-piste"></div>
+              <button type="button" class="archives-fleche gauche" data-sens="-1">←</button>
+              <button type="button" class="archives-fleche droite" data-sens="1">→</button>
+              <p class="archives-legende" data-i18n="archive.cliquer"></p>
+              <button type="button" class="archives-fermer" data-i18n="archive.fermer">Fermer</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
+      <header class="section-tete">
+        <h2 class="section-titre" data-i18n="faqTitre"></h2>
+      </header>
+      <!-- Questions construites par sections.js à partir de TRADUCTIONS (i18n.js) -->
+      <div class="faq-liste" id="faq-liste"></div>
+    </section>
+
+    <script src="i18n.js"></script>
+    <script src="images.js"></script>
+    <script src="sections.js"></script>
+    <script src="intro.js"></script>
+    <script src="bassin.js"></script>
+    <script src="jumelles.js"></script>
+    <script src="archives.js"></script>
+    <script src="traces.js"></script>
+  </body>
+</html>

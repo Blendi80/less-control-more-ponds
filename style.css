@@ -1,0 +1,1786 @@
+@font-face {
+  font-family: "TWK Lausanne";
+  src: url("fonts/TWKLausanne-400.ttf") format("truetype");
+  font-display: block;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: #fff;
+}
+
+/* Couleur des textes des jumelles : verte (comme la grille), ou noire si l'option « Intro en vert » est coupée */
+:root {
+  --couleur-stats: #3f8f3a;
+}
+
+html.intro-noire {
+  --couleur-stats: #000;
+}
+
+/* Après les jumelles (têtards réveillés, grille redevenue noire) : texte noir */
+.intro-text.intro-passage {
+  color: #000;
+}
+
+/* Pas de barre de défilement visible : sinon elle décale la grille de points (et la clairière du « + ») */
+html {
+  scrollbar-width: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  color: #000;
+  font-family: "TWK Lausanne", Helvetica, Arial, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.intro {
+  position: relative;
+  /* Plus de course de scroll = séparation perceptible à chaque mouvement.
+     750 vh + 420 vh pour le prélude (vidéo de l'étang dans un cercle, voir intro.js) */
+  height: 1170vh;
+}
+
+.intro-sticky {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  /* Au-dessus du calque des têtards (z-index 2) : le texte de l'intro reste lisible */
+  z-index: 3;
+  --overlap: 22%;
+  --sphere: 100vh;
+}
+
+/* Image en points dans les jumelles : sous les textes de l'intro */
+/* Vidéo de l'étang : plein écran (même cadrage que VIDEO_CADRAGE_Y dans jumelles.js),
+   les points blancs et les ondes sont dessinés par-dessus dans le canvas .vue-video */
+.video-source {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+  background: #2b3340;
+  pointer-events: none;
+}
+
+.vue-video {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.vue {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Têtards : calque fixe sur toute la page.
+   Au-dessus de l'intro, mais sous le tuto/FAQ (dont les blocs blancs les masquent) et sous la nav. */
+.vie {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Traces : sous les têtards */
+.traces {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Têtards : ils nagent par-dessus les sphères, mais sous le texte */
+.goo-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Les sphères sont blanches sur blanc : elles ne servent qu'au calcul de la forme.
+   Masquées pour ne pas cacher les têtards qui nagent en dessous. */
+.spheres {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  filter: url(#goo);
+  will-change: filter;
+}
+
+.sphere {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--sphere);
+  height: var(--sphere);
+  border-radius: 50%;
+  background: #fff;
+  will-change: transform;
+}
+
+.sphere-left {
+  transform: translate(calc(-50% - var(--overlap)), -50%);
+}
+
+.sphere-right {
+  transform: translate(calc(-50% + var(--overlap)), -50%);
+}
+
+/* Mini lien liquide entre les deux cercles */
+.sphere-bridge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--bridge-w, 0px);
+  height: var(--bridge-h, 0px);
+  border-radius: 999px;
+  background: #fff;
+  transform: translate(-50%, -50%);
+  will-change: width, height, opacity;
+  opacity: var(--bridge-opacity, 1);
+}
+
+.intro-texts {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.intro-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 18vw;
+  text-align: center;
+  font-size: clamp(1.75rem, 5.2vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  /* Tous les textes des jumelles : verts (ou noirs avec l'option « Intro en vert » coupée) */
+  color: var(--couleur-stats);
+  /* Halo blanc : le texte se détache des têtards qui passent dessous */
+  text-shadow:
+    0 0 4px #fff,
+    0 0 8px #fff,
+    0 0 14px #fff,
+    0 0 22px #fff;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.intro-text.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Pendant la vidéo de l'étang : le « + » de la navigation est caché */
+.nav.cache-prelude {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Textes du prélude : blancs, sans ombre, même taille et mêmes marges que les textes noirs */
+.intro-text.intro-prelude {
+  color: #fff;
+  text-shadow: none;
+  transition:
+    opacity 0.5s ease,
+    visibility 0.5s;
+}
+
+.intro-split {
+  display: block;
+  padding: 0;
+}
+
+/* Données chiffrées */
+.intro-data {
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+/* Pendant le comptage : chiffre en contour (blanc + trait noir).
+   Au chiffre final : il se remplit de noir d'un coup. */
+.data-chiffre {
+  display: inline-block;
+  font-weight: 400;
+  font-size: clamp(5.5rem, 17vw, 14rem);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  /* Contour seul : intérieur transparent (on voit les points derrière), trait noir net */
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--couleur-stats);
+}
+
+.intro-data.atteint .data-chiffre {
+  color: var(--couleur-stats);
+}
+
+
+.data-legende {
+  font-size: clamp(1.25rem, 2.6vw, 2.1rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Pendant le comptage, la légende reste en retrait ;
+   au chiffre final, le chiffre marque un petit « coup » et la légende s'affirme. */
+.data-legende,
+.data-source {
+  transition: opacity 0.4s ease;
+}
+
+.intro-data:not(.atteint) .data-legende {
+  opacity: 0.3;
+}
+
+.intro-data:not(.atteint) .data-source {
+  opacity: 0;
+}
+
+/* Sources cliquables (le calque des textes ignore la souris, sauf les liens) */
+.data-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+  pointer-events: auto;
+}
+
+.intro-data:not(.atteint) .data-source a,
+.intro-text:not(.is-active) .data-source a {
+  pointer-events: none;
+}
+
+.intro-data.atteint .data-chiffre {
+  animation: chiffre-pose 0.4s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes chiffre-pose {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.data-source {
+  margin-top: 1.4em;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  opacity: 0.55;
+}
+
+.split-left,
+.split-right {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: var(--sphere);
+  padding: 0 12%;
+  text-align: center;
+  font-size: clamp(1.9rem, 5.5vw, 3.8rem);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--couleur-stats);
+}
+
+.split-left {
+  transform: translate(calc(-50% - var(--overlap)), -50%);
+}
+
+.split-right {
+  transform: translate(calc(-50% + var(--overlap)), -50%);
+}
+
+@media (max-width: 640px) {
+  .intro-text {
+    font-size: clamp(1.35rem, 6.2vw, 2rem);
+    padding: 0 10vw;
+  }
+
+  .split-left,
+  .split-right {
+    font-size: clamp(1.45rem, 6.5vw, 2.2rem);
+    padding: 0 10%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-data.atteint .data-chiffre {
+    animation: none;
+  }
+
+  .spheres {
+    filter: none;
+  }
+
+  .sphere-bridge {
+    display: none;
+  }
+
+  .intro {
+    height: auto;
+  }
+
+  .intro-sticky {
+    position: relative;
+    min-height: 100dvh;
+    --overlap: 52%;
+  }
+
+  .intro-text {
+    position: relative;
+    inset: auto;
+    opacity: 1;
+    visibility: visible;
+    min-height: 70vh;
+  }
+
+  .intro-texts {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .intro-split {
+    min-height: 70vh;
+  }
+}
+
+
+/* ------------------------------------------------------------------
+   Passage intro → tuto
+   ------------------------------------------------------------------ */
+.intro-passage {
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+/* « Alors faisons-leur de la place » : nuage blanc pour rester lisible au milieu des têtards */
+.intro-passage > * {
+  background: #fff;
+  box-shadow: 0 0 22px 18px #fff;
+}
+
+.fleche {
+  display: block;
+  font-size: 0.8em;
+  animation: fleche 1.8s ease-in-out infinite;
+}
+
+@keyframes fleche {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(0.25em);
+  }
+}
+
+/* ------------------------------------------------------------------
+   Navigation fixe, repliée (inspirée de panorama.space)
+   Repliée : un simple « + ». Dépliée : sections + langues au-dessus.
+   Pas de cadre : un contour blanc (stroke) détache le texte des points et têtards.
+   ------------------------------------------------------------------ */
+.nav {
+  transition: opacity 0.5s ease, visibility 0.5s;
+  position: fixed;
+  /* Assez loin des bords pour que le « + » soit entouré de points de tous les côtés */
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  /* Contour blanc à l'extérieur des lettres (paint-order : le trait passe sous le remplissage) */
+  -webkit-text-stroke: 4px #fff;
+  paint-order: stroke fill;
+}
+
+.nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav a,
+.nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a3a3a3;
+  font: inherit;
+  -webkit-text-stroke: inherit;
+  paint-order: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.nav a:hover,
+.nav button:hover,
+.nav .actif {
+  color: #000;
+}
+
+/* Bouton replié : juste « + » */
+.nav .nav-bouton {
+  color: #000;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.nav-signe {
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+  transition: transform 0.3s ease;
+}
+
+.nav.ouvert .nav-signe {
+  transform: rotate(45deg);
+}
+
+/* Panneau : s'ouvre vers le haut (0fr → 1fr) */
+.nav-panneau {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.35s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.15s ease,
+    visibility 0.35s;
+}
+
+/* À l'ouverture, le texte arrive un peu après que les points se soient écartés */
+.nav.ouvert .nav-panneau {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.35s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.3s ease 0.12s,
+    visibility 0s;
+}
+
+.nav-contenu {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.nav-sections {
+  padding-bottom: 0.6em !important;
+}
+
+.nav-langues {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45em;
+  padding-bottom: 0.6em !important;
+}
+
+/* Option à tester (images dans les jumelles) : ● activée, ○ désactivée */
+.nav-options {
+  padding-bottom: 0.9em !important;
+  font-size: 0.85em;
+}
+
+.option-etat::before {
+  content: "○";
+}
+
+.nav-options .actif .option-etat::before {
+  content: "●";
+}
+
+/* ------------------------------------------------------------------
+   Sections après l'intro (tuto, FAQ)
+   Fond transparent : les têtards nagent dans les marges, derrière les blocs blancs.
+   ------------------------------------------------------------------ */
+.tuto,
+.faq {
+  position: relative;
+  z-index: 3;
+  padding: 0 8vw;
+}
+
+.section-tete {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 18vh 2rem 10vh;
+  text-align: center;
+}
+
+/* Pas de cadre : un nuage blanc derrière chaque ligne, pour rester lisible au-dessus des têtards */
+.section-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.section-tete > * {
+  background: #fff;
+  box-shadow: 0 0 22px 18px #fff;
+}
+
+.section-label {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.section-titre {
+  margin: 0;
+  font-size: clamp(2.2rem, 5.5vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+/* Choix du tuto (sous le titre) : ● choisi, ○ l'autre */
+.tuto-choix {
+  display: flex;
+  justify-content: center;
+  gap: 2.2rem;
+  margin-top: 2.2rem;
+}
+
+.tuto-choix button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45em;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a3a3a3;
+  font: inherit;
+  font-size: clamp(1.3rem, 2vw, 1.7rem);
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.tuto-choix button:hover,
+.tuto-choix button.actif {
+  color: #000;
+}
+
+.tuto-choix .option-etat::before {
+  content: "○";
+}
+
+.tuto-choix .actif .option-etat::before {
+  content: "●";
+}
+
+.tuto-aide {
+  margin: 0.9rem 0 0;
+  font-size: 1rem;
+  color: #000;
+}
+
+/* ------------------------------------------------------------------
+   Tuto en stop-motion
+   La scène est haute (une hauteur d'écran par étape) ; l'intérieur reste collé à l'écran.
+   ------------------------------------------------------------------ */
+.tuto-scene {
+  position: relative;
+  /* une hauteur d'écran par étape (8 étapes) */
+  height: 820vh;
+}
+
+.tuto-sticky {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5vw;
+  height: 100vh;
+  overflow: clip;
+}
+
+/* Sur ordinateur, la zone de la photo ne change rien à la mise en page */
+.tuto-image-zone {
+  display: contents;
+}
+
+.tuto-image {
+  position: relative;
+  flex: none;
+  aspect-ratio: 3 / 4;
+  height: min(86vh, 60vw);
+}
+
+/* Chaque photo arrive de l'extérieur de l'écran (par la gauche) et se pose bien droite,
+   exactement sur la précédente (qui reste dessous, cachée). En remontant, elle repart. */
+.tuto-carte {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform: translateX(calc(-100% - 70vw));
+  transition:
+    transform 1.6s cubic-bezier(0.65, 0, 0.35, 1),
+    visibility 0s 1.6s;
+}
+
+.tuto-carte.posee {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform 1.6s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+
+.tuto-cadre {
+  position: absolute;
+  inset: 0;
+}
+
+.tuto-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Le but (avant l'étape 00) : le dessin scientifique, entier, sur fond blanc */
+.tuto-but .tuto-cadre {
+  background: #fff;
+  /* filet noir à droite : on voit où s'arrête l'image (le dessin est sur fond blanc) */
+  box-shadow: inset -1px 0 0 #000;
+}
+
+.tuto-but .tuto-photo {
+  /* jamais agrandi au-delà de sa taille d'origine (sinon on voit les pixels) */
+  object-fit: scale-down;
+  padding: 12%;
+  box-sizing: border-box;
+}
+
+/* ------------------------------------------------------------------
+   Option « grande image » : la photo occupe toute la hauteur de l'écran, collée à gauche,
+   le texte est centré dans l'espace restant. (Bouton dans la nav.)
+   La largeur suit les proportions de la photo (3:4) : elle n'est jamais recadrée.
+   ------------------------------------------------------------------ */
+.tuto.image-moitie .tuto-sticky {
+  display: block;
+  margin: 0 -8vw;
+}
+
+.tuto.image-moitie {
+  /* largeur de la photo : toute la hauteur d'écran, sans dépasser 60 % de la largeur */
+  --largeur-photo: min(75vh, 60vw);
+}
+
+.tuto.image-moitie .tuto-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--largeur-photo);
+  height: auto;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+}
+
+.tuto.image-moitie .tuto-info {
+  position: absolute;
+  top: 50%;
+  left: var(--largeur-photo);
+  width: calc(100% - var(--largeur-photo));
+  padding: 0 3vw;
+  transform: translateY(-50%);
+}
+
+.tuto.image-moitie .tuto-textes {
+  max-width: none;
+}
+
+@media (max-width: 760px) {
+  .tuto.image-moitie .tuto-image {
+    height: 55%;
+    width: 100%;
+  }
+
+  .tuto.image-moitie .tuto-info {
+    top: auto;
+    bottom: 1rem;
+    left: 0;
+    width: 100%;
+    padding: 0 1rem;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Grande image (ordinateur) : à droite de la photo, le texte en haut, un filet,
+   puis le carrousel des archives de l'étape en dessous.
+   ------------------------------------------------------------------ */
+.tuto-archives {
+  display: none;
+}
+
+/* Petit texte vert dans un coin de l'espace des grenouilles (apparaît de temps en temps) */
+.indice-grenouilles {
+  position: absolute;
+  left: 1.4rem;
+  bottom: 1.3rem;
+  z-index: 4;
+  max-width: 22rem;
+  margin: 0;
+  color: #3f8f3a;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  /* fond blanc doux : lisible même au milieu des têtards */
+  background: #fff;
+  box-shadow: 0 0 12px 10px #fff;
+  opacity: 0;
+  transform: translateY(0.4rem);
+  transition:
+    opacity 0.9s ease,
+    transform 0.9s ease;
+  pointer-events: none;
+}
+
+.indice-grenouilles.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* « Cliquez » à la souris, « Touchez » sur écran tactile */
+.indice-toucher {
+  display: none;
+}
+
+@media (hover: none) {
+  .indice-clic {
+    display: none;
+  }
+
+  .indice-toucher {
+    display: inline;
+  }
+}
+
+/* Grande image : dans le coin en bas à gauche de la colonne de droite */
+.tuto.image-moitie .indice-grenouilles {
+  left: calc(var(--largeur-photo) + 1.4rem);
+}
+
+@media (min-width: 761px) {
+  .tuto.image-moitie .tuto-info {
+    top: 0;
+    height: 100%;
+    padding: 0;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tuto.image-moitie .tuto-textes {
+    flex: none;
+    height: 47%;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0);
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 0.8s ease,
+      border-color 0.8s ease;
+  }
+
+  .tuto.image-moitie .tuto-scene.en-cours .tuto-textes {
+    background: #fff;
+    border-bottom-color: #000;
+  }
+
+  .tuto.image-moitie .tuto-texte {
+    padding: 1.1rem 1.4rem;
+    box-shadow: none;
+    font-size: clamp(1.15rem, 2.2vw, 2.6rem);
+  }
+
+  .tuto.image-moitie .tuto-archives {
+    display: block;
+    position: relative;
+    flex: 1;
+    background: rgba(255, 255, 255, 0);
+    transition: background-color 0.5s ease;
+    /* Hauteur des photos : environ 43 % de la largeur de la colonne, sans dépasser l'espace disponible */
+    --h-carte: min(calc((100vw - var(--largeur-photo)) * 0.43 * 0.75), 28vh);
+  }
+}
+
+/* Fermées : on ne voit que les têtards et les grenouilles. Ouvertes (clic sur une grenouille) :
+   voile blanc, les têtards restent visibles derrière, en retrait */
+.tuto.image-moitie .tuto-archives.ouvert {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.tuto-archives > * {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s ease,
+    visibility 0s 0.4s;
+}
+
+.tuto-archives.ouvert > * {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.5s ease 0.1s,
+    visibility 0s;
+}
+
+/* Pendant que les archives sont ouvertes, les grenouilles passent en retrait */
+.grenouilles.presentes.en-retrait {
+  opacity: 0.3;
+}
+
+.grenouilles.en-retrait .grenouille {
+  pointer-events: none;
+}
+
+.archives-fermer {
+  position: absolute;
+  top: 1rem;
+  right: 1.4rem;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #000;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.archives-fermer:hover {
+  text-decoration: underline;
+}
+
+/* Les photos voisines s'effacent vers les bords de la colonne */
+.archives-piste {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent);
+}
+
+.archive-carte {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--h-carte) * 4 / 3);
+  height: var(--h-carte);
+  padding: 0;
+  border: 0;
+  background: #eee;
+  cursor: pointer;
+  /* Position et taille animées en JS (scroll, glisser) */
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.archive-carte.milieu {
+  cursor: zoom-in;
+}
+
+.archive-carte img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.archive-carte:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 4px;
+}
+
+/* Flèches blanches posées sur les photos voisines */
+.archives-fleche {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  padding: 0.5rem 0.8rem;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.35);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.archives-fleche.gauche {
+  left: 0.4rem;
+}
+
+.archives-fleche.droite {
+  right: 0.4rem;
+}
+
+.archives-legende {
+  position: absolute;
+  top: calc(50% + var(--h-carte) / 2 + 0.9rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+}
+
+/* Annotations façon notice : point sur l'objet, trait, texte */
+.tuto-notes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.tuto-notes.active {
+  visibility: visible;
+}
+
+/* Hors de l'étape active : disparition immédiate (sinon les délais des annotations
+   les feraient traîner pendant que l'image s'en va) */
+.tuto-notes line,
+.note-point,
+.note-texte {
+  transition-property: none;
+}
+
+.tuto-notes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tuto-notes line {
+  stroke: #000;
+  /* en unités de l'image (0 → 100) : ~1 px à l'écran */
+  stroke-width: 0.2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.tuto-notes.active line {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.note-point {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: #000;
+  transform: scale(0);
+}
+
+.tuto-notes.active .note-point {
+  transform: scale(1);
+  transition: transform 0.3s cubic-bezier(0.2, 0, 0, 1.4);
+}
+
+.note-texte {
+  position: absolute;
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  line-height: 1.1;
+  white-space: nowrap;
+  /* contour blanc très léger (≈ 1 px visible) */
+  -webkit-text-stroke: 2px #fff;
+  paint-order: stroke fill;
+  opacity: 0;
+}
+
+.note-texte.dessus {
+  transform: translate(-50%, calc(-100% - 0.3em));
+}
+
+.note-texte.dessous {
+  transform: translate(-50%, 0.3em);
+}
+
+.tuto-notes.active .note-texte {
+  opacity: 1;
+  transition: opacity 0.3s ease;
+}
+
+/* Colonne de texte : chaque étape est un bloc qui arrive de la droite */
+.tuto-info {
+  width: min(62rem, 50vw);
+}
+
+.tuto-textes {
+  display: grid;
+}
+
+/* Textes empilés eux aussi, droits : ils arrivent par la droite et restent dessous.
+   Tous font la hauteur du plus long, pour que celui du dessus cache bien les autres. */
+.tuto-texte {
+  grid-area: 1 / 1;
+  padding: 1.5rem;
+  background: #fff;
+  box-shadow: 0 0 28px 22px #fff;
+  visibility: hidden;
+  transform: translateX(calc(100% + 70vw));
+  transition:
+    transform 1.6s cubic-bezier(0.65, 0, 0.35, 1),
+    visibility 0s 1.6s;
+}
+
+.tuto-texte.posee {
+  visibility: visible;
+  transform: none;
+  transition:
+    transform 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.15s,
+    visibility 0s;
+}
+
+/* Mise en page en deux colonnes, même corps partout :
+   numéro puis titre à gauche, le texte à droite */
+.tuto-texte {
+  display: grid;
+  /* Tous les blocs font la hauteur du plus long : le contenu reste collé en haut */
+  align-content: start;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr);
+  column-gap: 1rem;
+  align-items: start;
+  /* Corps qui grandit avec l'écran : le texte remplit la largeur disponible */
+  font-size: clamp(1.15rem, 1.9vw, 2.2rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.tuto-tete {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+}
+
+.tuto-numero {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Le titre sous le numéro, séparé par environ une ligne */
+.tuto-titre {
+  display: block;
+  margin-top: 0.85em;
+}
+
+.tuto-corps {
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.faq {
+  /* Dernière section : au moins un écran de haut, pour qu'en bas de page
+     on ne voie plus le bord de la photo du tuto dépasser en haut */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(100vh + 2px);
+  padding-bottom: 30vh;
+}
+
+.faq-liste {
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 0 28px 22px #fff;
+}
+
+.faq-item {
+  border-top: 1px solid #000;
+}
+
+.faq-item:last-child {
+  border-bottom: 1px solid #000;
+}
+
+.faq-item summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+  cursor: pointer;
+  list-style: none;
+}
+
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-item summary::after {
+  content: "+";
+}
+
+.faq-item[open] summary::after {
+  content: "–";
+}
+
+.faq-item p {
+  margin: 0;
+  padding: 0 0 1.4rem;
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .tuto-sticky {
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 0;
+  }
+
+  .tuto-image {
+    height: 52vh;
+  }
+
+  .tuto-info {
+    width: 100%;
+  }
+
+  .tuto-texte {
+    padding: 0.5rem;
+  }
+
+  .nav {
+    right: 1.1rem;
+    bottom: 1.1rem;
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fleche {
+    animation: none;
+  }
+
+  .nav-panneau,
+  .nav-signe {
+    transition: none;
+  }
+
+  .tuto-carte,
+  .tuto-carte.posee,
+  .tuto-texte,
+  .tuto-texte.posee {
+    transition: none;
+  }
+
+  .tuto-notes.active line,
+  .tuto-notes.active .note-point,
+  .tuto-notes.active .note-texte {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Archives : grenouilles qui sautent dans le tuto (archives.js)
+   ------------------------------------------------------------------ */
+.grenouilles {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.5s ease,
+    visibility 0s 0.5s;
+}
+
+.grenouilles.presentes {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.grenouille {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform-origin: 50% 100%;
+}
+
+.grenouille svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.2s ease;
+}
+
+.grenouille:hover svg,
+.grenouille:focus-visible svg {
+  transform: scale(1.2);
+}
+
+.grenouille:focus-visible {
+  outline: 1px solid #000;
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.grenouille circle {
+  fill: #3f8f3a;
+}
+
+/* Traînée du saut */
+.trainee {
+  position: fixed;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: #3f8f3a;
+  pointer-events: none;
+  animation: trainee 0.6s ease-out forwards;
+}
+
+@keyframes trainee {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    /* --dx / --dy : petite gerbe à l'éclosion (0 pour la traînée) */
+    transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(0.3);
+  }
+}
+
+/* Aperçu au survol */
+.archive-apercu {
+  position: fixed;
+  z-index: 20;
+  width: 220px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.archive-apercu.visible {
+  opacity: 1;
+}
+
+.archive-apercu img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Fiche en grand */
+.archive-fiche {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5vh 5vw;
+  background: rgba(255, 255, 255, 0.96);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.archive-fiche.ouverte {
+  opacity: 1;
+}
+
+.archive-fiche[hidden] {
+  display: none;
+}
+
+.fiche-contenu {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3vw;
+  max-width: 1200px;
+  max-height: 100%;
+}
+
+.fiche-image {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.fiche-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 82vh;
+  object-fit: contain;
+}
+
+.fiche-infos {
+  flex: 0 0 min(20rem, 30vw);
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.fiche-lieu {
+  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 2.6vw, 2.3rem);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.fiche-donnees {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+.fiche-donnees dt {
+  color: #8a8a8a;
+}
+
+.fiche-donnees dd {
+  margin: 0;
+}
+
+.fiche-note {
+  margin: 1.5rem 0 0;
+  font-size: 0.85rem;
+  color: #8a8a8a;
+}
+
+.fiche-fermer {
+  position: absolute;
+  top: -2.4rem;
+  right: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #000;
+  font: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.fiche-fermer:focus:not(:focus-visible) {
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .fiche-contenu {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fiche-infos {
+    flex-basis: auto;
+  }
+
+  .archive-apercu {
+    display: none;
+  }
+}
+
+/* ==================================================================
+   TÉLÉPHONE (≤ 760 px de large)
+   Même structure que sur ordinateur : intro → tuto → FAQ, nav « + » en bas à droite.
+   ================================================================== */
+@media (max-width: 760px) {
+  /* --- Intro : textes et chiffres à l'échelle d'un téléphone */
+  .intro-text {
+    padding: 0 8vw;
+  }
+
+  .data-chiffre {
+    font-size: clamp(4.5rem, 24vw, 7rem);
+  }
+
+  .data-legende {
+    font-size: clamp(1.05rem, 4.6vw, 1.3rem);
+  }
+
+  .data-source {
+    margin-top: 1em;
+    font-size: 0.78rem;
+  }
+
+  /* Menu ouvert : fond blanc, il ne se mélange plus au texte du tuto ou de la FAQ */
+  .nav.ouvert {
+    background: #fff;
+    box-shadow: 0 0 24px 22px #fff;
+  }
+
+  /* --- En-tête du tuto */
+  .tuto,
+  .faq {
+    padding: 0 5vw;
+  }
+
+  .section-tete {
+    padding: 14vh 0.5rem 7vh;
+  }
+
+  /* Petit écran : les têtards passent souvent derrière le titre, on ajoute un contour blanc */
+  .section-tete {
+    -webkit-text-stroke: 3px #fff;
+    paint-order: stroke fill;
+  }
+
+  .section-titre {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
+
+  .tuto-choix {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 1.4rem;
+  }
+
+  .tuto-choix button {
+    font-size: 1.2rem;
+  }
+
+  .tuto-aide {
+    font-size: 0.9rem;
+  }
+
+  /* --- Tuto : photo en haut (entière, jamais recadrée), texte en dessous.
+     Même disposition avec ou sans l'option « grande image ». */
+  /* Téléphone : le texte en haut (lisible avant tout), la photo pleine largeur dessous,
+     puis en bas l'espace des têtards et des grenouilles */
+  .tuto {
+    /* marge blanche autour de la photo, dans sa bande */
+    --marge-photo-tel: 1.1rem;
+  }
+
+  .tuto-sticky,
+  .tuto.image-moitie .tuto-sticky {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    height: 100vh;
+    height: 100svh;
+    margin: 0 -5vw;
+    padding: 0;
+  }
+
+  /* Dessin de fin : pas de filet (la zone de la photo a déjà les siens) */
+  .tuto-but .tuto-cadre {
+    box-shadow: none;
+  }
+
+  .indice-grenouilles,
+  .tuto.image-moitie .indice-grenouilles {
+    left: 1.25rem;
+    bottom: calc(1.1rem + env(safe-area-inset-bottom));
+    /* laisse la place au « + » du menu */
+    max-width: calc(100vw - 5rem);
+    font-size: 0.85rem;
+  }
+
+  .tuto-sticky::after {
+    content: "";
+    order: 2;
+    /* le reste de l'écran : têtards et grenouilles */
+    flex: 1 0 0;
+  }
+
+  /* Zone de la photo : bande blanche entre deux filets noirs, la photo au milieu
+     avec la même marge blanche tout autour */
+  .tuto-image-zone {
+    display: block;
+    order: 1;
+    flex: none;
+    padding: var(--marge-photo-tel) 0;
+    background: rgba(255, 255, 255, 0);
+    border-top: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+    transition:
+      background-color 0.8s ease,
+      border-color 0.8s ease;
+  }
+
+  .tuto-scene.en-cours .tuto-image-zone {
+    background: #fff;
+    border-color: #000;
+  }
+
+  .tuto-image,
+  .tuto.image-moitie .tuto-image {
+    position: relative;
+    top: auto;
+    left: auto;
+    /* Photo toujours entière (3:4), jamais rognée (taille calculée dans sections.js) */
+    width: var(--l-photo-tel, calc(100vw - 2 * var(--marge-photo-tel)));
+    height: auto;
+    margin: 0 auto;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+  }
+
+  .tuto-info,
+  .tuto.image-moitie .tuto-info {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    padding: max(0.85rem, env(safe-area-inset-top)) 1.25rem 0.75rem;
+    /* fond blanc seulement une fois le tuto commencé (sinon un rectangle blanc vide arrive avant) */
+    background: rgba(255, 255, 255, 0);
+    transition: background-color 0.8s ease;
+    transform: none;
+  }
+
+  .tuto-scene.en-cours .tuto-info {
+    background: #fff;
+  }
+
+  .tuto.image-moitie .tuto-textes {
+    max-width: none;
+  }
+
+  .tuto-texte {
+    padding: 0;
+    box-shadow: none;
+  }
+
+  /* Sur téléphone : le numéro dans une petite colonne à gauche, le titre et le texte à droite */
+  .tuto-texte {
+    grid-template-columns: 1fr;
+    row-gap: 0.45em;
+    font-size: 1rem;
+    line-height: 1.24;
+  }
+
+  .tuto-tete {
+    display: flex;
+  }
+
+  .tuto-numero {
+    flex: none;
+    width: 2.4rem;
+  }
+
+  .tuto-titre {
+    margin-top: 0;
+  }
+
+  .tuto-corps {
+    padding-left: 2.4rem;
+  }
+
+  /* Archives (toucher une grenouille) : plein écran par-dessus le tuto, on les fait glisser au doigt */
+  .tuto-archives {
+    display: block;
+    position: fixed;
+    inset: 0;
+    /* au-dessus des photos empilées du tuto */
+    z-index: 20;
+    background: rgba(255, 255, 255, 0);
+    visibility: hidden;
+    touch-action: none;
+    --h-carte: min(44vw, 32svh);
+    transition:
+      background-color 0.4s ease,
+      visibility 0s 0.4s;
+  }
+
+  .tuto-archives.ouvert,
+  .tuto.image-moitie .tuto-archives.ouvert {
+    background: rgba(255, 255, 255, 0.96);
+    visibility: visible;
+    transition: background-color 0.4s ease;
+  }
+
+  .archives-piste {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  }
+
+  .archives-fermer {
+    top: max(1.1rem, env(safe-area-inset-top));
+    right: 1.25rem;
+    padding: 0.4rem 0;
+    font-size: 1rem;
+  }
+
+  .archives-fleche {
+    padding: 0.8rem 0.6rem;
+  }
+
+  .archives-legende {
+    font-size: 0.85rem;
+  }
+
+  /* Annotations plus petites */
+  .note-texte {
+    font-size: 0.68rem;
+  }
+
+  .note-point {
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+  }
+
+  /* --- FAQ : titre + questions centrés dans un écran (dernière section de la page) */
+  .faq {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    /* hauteur de l'écran barre de Safari masquée (sinon le tuto dépasse en haut) */
+    min-height: calc(100vh + 2px);
+    min-height: calc(100lvh + 2px);
+    padding-bottom: 0;
+  }
+
+  .faq .section-tete {
+    padding: 0 0.5rem 2.2rem;
+  }
+
+  .faq-liste {
+    width: 100%;
+  }
+
+  .faq-item summary {
+    font-size: 1.15rem;
+  }
+
+  .faq-item p {
+    font-size: 0.95rem;
+  }
+
+  /* --- Grenouilles : plus petites, mais zone tactile plus grande que le dessin */
+  .grenouille {
+    width: 24px;
+    height: 12px;
+  }
+
+  .grenouille::before {
+    content: "";
+    position: absolute;
+    inset: -14px -10px;
+  }
+
+  /* --- Fiche d'archive : défile si besoin */
+  .archive-fiche {
+    align-items: flex-start;
+    padding: 4rem 1.25rem;
+    overflow-y: auto;
+  }
+
+  /* Blocs empilés simplement (pas de flex) : Safari pouvait écraser la photo à 0 px de haut */
+  .fiche-contenu {
+    display: block;
+    width: 100%;
+    max-height: none;
+    /* centré verticalement ; si la fiche est plus haute que l'écran, elle défile depuis le haut */
+    margin: auto 0;
+  }
+
+  .fiche-image {
+    margin: 0 0 1.2rem;
+  }
+
+  .fiche-image img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 50vh;
+    max-height: 50svh;
+    margin: 0 auto;
+  }
+
+  .fiche-infos {
+    font-size: 0.95rem;
+  }
+
+  .fiche-lieu {
+    font-size: 1.5rem;
+  }
+
+  .fiche-fermer {
+    top: -2.6rem;
+  }
+
+  /* --- Nav */
+  .nav {
+    font-size: 1rem;
+  }
+}
